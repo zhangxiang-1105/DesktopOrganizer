@@ -1,0 +1,8 @@
+DesktopOrganizer/bin/
+Tests/*.exe
+Tests/*.dll
+.codex/
+.agents/
+.superpowers/
+docs/superpowers/
+dist/*.CAB

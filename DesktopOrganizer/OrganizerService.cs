@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using DesktopOrganizer.Core;
+
+namespace DesktopOrganizer
+{
+    internal sealed class OrganizerService
+    {
+        private readonly OrganizerStore _store;
+        private readonly string _userDesktop;
+        private readonly string _commonDesktop;
+
+        internal OrganizerService()
+        {
+            _store = new OrganizerStore(AppPaths.DatabasePath);
+            _store.Initialize();
+            _userDesktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            _commonDesktop = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
+            ReapplyCollectionVisibility();
+        }
+
+        internal List<CollectionRecord> LoadCollections()
+        {
+            return _store.LoadCollections();
+        }
+
+        internal List<CollectedItemRecord> LoadItems(string collectionId)
+        {
+            return _store.LoadItems(collectionId);
+        }
+
+        internal List<CollectedItemRecord> LoadAllItems()
+        {
+            return _store.LoadAllItems();
+        }
+
+        internal CollectionRecord CreateCollection(string name, double x, double y)
+        {
+            CollectionRecord collection = new CollectionRecord
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Name = name,
+                DesktopX = x,
+                DesktopY = y,
+                IconStyle = 0,
+                TileSize = BubbleMatrixSizing.DefaultSize
+            };
+            SaveCollection(collection);
+            return collection;
+        }
+
+        internal void SaveCollection(CollectionRecord collection)
+        {
+            collection.TileSize = BubbleMatrixSizing.Clamp(collection.TileSize);
+            _store.SaveCollection(collection.Id, collection.Name, collection.DesktopX, collection.DesktopY, collection.IconStyle, collection.TileSize);
+        }
+
+        internal string DeleteCollection(CollectionRecord collection)
+        {
+            foreach (CollectedItemRecord item in _store.LoadItems(collection.Id))
+            {
+                string problem = RestoreItem(item);
+                if (problem != null) return problem;
+            }
+            _store.DeleteCollection(collection.Id);
+            return null;
+        }
+
+        internal string Collect(CollectionRecord collection, string path)
+        {
+            DesktopItemDecision decision = DesktopItemPolicy.TryCreate(path, _userDesktop, _commonDesktop);
+            if (!decision.IsAccepted) return "只能收纳当前用户桌面或公共桌面中的快捷方式和文件夹。";
+
+            foreach (CollectedItemRecord existing in _store.LoadAllItems())
+            {
+                if (String.Equals(existing.AbsolutePath, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
+                {
+                    return "该项目已经在“" + existing.CollectionId + "”收纳夹中。";
+                }
+            }
+
+            try
+            {
+                DesktopItemVisibility.Hide(path);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                if (decision.RequiresElevation) TryRequestElevation();
+                return "公共桌面项目需要管理员权限。应用已请求以管理员身份重新打开，请在新窗口中重试。";
+            }
+
+            CollectedItemRecord item = new CollectedItemRecord
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                CollectionId = collection.Id,
+                AbsolutePath = Path.GetFullPath(path),
+                SourceScope = decision.RequiresElevation ? "CommonDesktop" : "UserDesktop",
+                ItemType = decision.ItemType,
+                WasHidden = decision.WasHidden,
+                WasSystem = decision.WasSystem,
+                DisplayName = Path.GetFileName(path),
+                IconCacheKey = String.Empty,
+                SortOrder = _store.LoadItems(collection.Id).Count
+            };
+            _store.SaveItem(item);
+            return null;
+        }
+
+        internal string RemoveItem(CollectedItemRecord item)
+        {
+            string problem = RestoreItem(item);
+            if (problem != null) return problem;
+            _store.DeleteItem(item.Id);
+            return null;
+        }
+
+        internal string RestoreAll()
+        {
+            foreach (CollectedItemRecord item in _store.LoadAllItems())
+            {
+                string problem = RestoreItem(item);
+                if (problem != null) return problem;
+                _store.DeleteItem(item.Id);
+            }
+            return null;
+        }
+
+        internal void Open(CollectedItemRecord item)
+        {
+            if (!File.Exists(item.AbsolutePath) && !Directory.Exists(item.AbsolutePath))
+            {
+                throw new FileNotFoundException("原始项目已不存在。", item.AbsolutePath);
+            }
+            Process.Start(item.AbsolutePath);
+        }
+
+        private static string RestoreItem(CollectedItemRecord item)
+        {
+            try
+            {
+                if (File.Exists(item.AbsolutePath) || Directory.Exists(item.AbsolutePath))
+                {
+                    DesktopItemVisibility.Restore(item.AbsolutePath, item.WasHidden, item.WasSystem);
+                }
+                return null;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                if (item.SourceScope == "CommonDesktop") TryRequestElevation();
+                return item.SourceScope == "CommonDesktop" ? "公共桌面项目需要管理员权限。应用已请求以管理员身份重新打开，请在新窗口中重试。" : "没有权限还原该项目。";
+            }
+        }
+
+        private static void TryRequestElevation()
+        {
+            try
+            {
+                ProcessStartInfo startInfo = new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName);
+                startInfo.UseShellExecute = true;
+                startInfo.Verb = "runas";
+                Process.Start(startInfo);
+            }
+            catch
+            {
+            }
+        }
+
+        private void ReapplyCollectionVisibility()
+        {
+            foreach (CollectedItemRecord item in _store.LoadAllItems())
+            {
+                if (File.Exists(item.AbsolutePath) || Directory.Exists(item.AbsolutePath))
+                {
+                    DesktopItemVisibility.Hide(item.AbsolutePath);
+                }
+            }
+        }
+    }
+}
