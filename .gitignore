@@ -4,5 +4,6 @@ Tests/*.dll
 .codex/
 .agents/
 .superpowers/
+.worktrees/
 docs/superpowers/
 dist/*.CAB
