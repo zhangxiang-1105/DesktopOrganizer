@@ -23,6 +23,7 @@
     <Compile Include="OrganizerService.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Core\DesktopItemPolicy.cs" />
+    <Compile Include="Core\CollectionLayout.cs" />
     <Compile Include="Core\DesktopItemVisibility.cs" />
     <Compile Include="Core\OrganizerModels.cs" />
     <Compile Include="Core\OrganizerStore.cs" />

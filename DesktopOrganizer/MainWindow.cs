@@ -92,7 +92,7 @@ namespace DesktopOrganizer
         private UIElement CreateTile(CollectionRecord collection)
         {
             List<CollectedItemRecord> items = _service.LoadItems(collection.Id);
-            List<CollectedItemRecord> preview = CollectionPreview.Create(items);
+            List<CollectedItemRecord> preview = CollectionPreview.Create(items, collection.LayoutRows, collection.LayoutColumns);
             double initialScale = BubbleMatrixSizing.Clamp(collection.TileSize) / BubbleMatrixSizing.DefaultSize;
             Border tile = new Border { Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = collection.Name, AllowDrop = true };
             StackPanel content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
@@ -104,7 +104,7 @@ namespace DesktopOrganizer
                 BorderThickness = new Thickness(1),
                 Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 5, Opacity = 0.24, Color = Colors.Black }
             };
-            UniformGrid matrix = new UniformGrid { Rows = 2, Columns = 2 };
+            UniformGrid matrix = new UniformGrid { Rows = collection.LayoutRows, Columns = collection.LayoutColumns };
             matrixFrame.Child = matrix;
             previewBox.Children.Add(matrixFrame);
             Border countBadge = new Border
@@ -141,13 +141,15 @@ namespace DesktopOrganizer
             {
                 collection.TileSize = BubbleMatrixSizing.Clamp(requestedSize);
                 double scale = collection.TileSize / BubbleMatrixSizing.DefaultSize;
-                tile.Width = collection.TileSize;
-                tile.Height = 218 * scale;
-                previewBox.Width = 174 * scale;
-                previewBox.Height = 174 * scale;
+                double previewWidth = 87 * collection.LayoutColumns * scale;
+                double previewHeight = 87 * collection.LayoutRows * scale;
+                tile.Width = previewWidth + 10 * scale;
+                tile.Height = previewHeight + 44 * scale;
+                previewBox.Width = previewWidth;
+                previewBox.Height = previewHeight;
                 previewBox.Margin = new Thickness(0, 4 * scale, 0, 6 * scale);
-                matrixFrame.Width = 170 * scale;
-                matrixFrame.Height = 170 * scale;
+                matrixFrame.Width = Math.Max(1, previewWidth - 4 * scale);
+                matrixFrame.Height = Math.Max(1, previewHeight - 4 * scale);
                 matrixFrame.CornerRadius = new CornerRadius(24 * scale);
                 matrix.Margin = new Thickness(10 * scale);
                 matrix.Children.Clear();
@@ -156,7 +158,7 @@ namespace DesktopOrganizer
                 countBadge.Padding = new Thickness(8 * scale, 3 * scale, 8 * scale, 3 * scale);
                 countBadge.Margin = new Thickness(0, 0, -2 * scale, -2 * scale);
                 countText.FontSize = 11 * scale;
-                title.Width = collection.TileSize;
+                title.Width = previewWidth + 10 * scale;
                 title.FontSize = 12 * scale;
                 title.MaxHeight = 34 * scale;
                 resizeGrip.Width = 16 * scale;
@@ -296,6 +298,15 @@ namespace DesktopOrganizer
         }
 
         private void CreateCollection()
+        {
+            CollectionPromptResult prompt = InputPrompt.AskForCollection("New collection", "New collection");
+            if (prompt == null) return;
+            DesktopCollectionPosition position = DesktopCollectionLayout.PositionForNewCollection(_service.LoadCollections().Count);
+            _service.CreateCollection(prompt.Name, position.X, position.Y, prompt.Rows, prompt.Columns);
+            RefreshCollections();
+        }
+
+        private void CreateCollectionLegacy()
         {
             string name = InputPrompt.Ask("新建收纳夹", "新收纳夹");
             if (name == null) return;

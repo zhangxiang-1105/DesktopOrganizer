@@ -24,6 +24,8 @@ internal static class CoreBehaviorTests
         Run("preserves the shell hidden-item preference during automatic refresh", PreservesShellHiddenItemPreference);
         Run("constrains bubble matrix sizes to the supported range", ConstrainsBubbleMatrixSizes);
         Run("persists a collection's bubble matrix size", PersistsCollectionTileSize);
+        Run("persists a collection's selected layout", PersistsCollectionLayout);
+        Run("builds previews for the selected layout capacity", BuildsLayoutSizedPreview);
 
         if (_failures != 0)
         {
@@ -233,6 +235,31 @@ internal static class CoreBehaviorTests
         }
     }
 
+    private static void PersistsCollectionLayout()
+    {
+        using (TestWorkspace workspace = new TestWorkspace())
+        {
+            object store = CreateInstance("DesktopOrganizer.Core.OrganizerStore", Path.Combine(workspace.Root, "organizer.db"));
+            InvokeInstance(store, "Initialize");
+            InvokeInstance(store, "SaveCollection", "study", "Study", 120.0, 260.0, 2, 184.0, 1, 2);
+            IEnumerator collections = ((IEnumerable)InvokeInstance(store, "LoadCollections")).GetEnumerator();
+            AssertTrue(collections.MoveNext(), "The saved collection must be returned.");
+            AssertEqual(1, (int)GetProperty(collections.Current, "LayoutRows"), "The selected row count must be preserved.");
+            AssertEqual(2, (int)GetProperty(collections.Current, "LayoutColumns"), "The selected column count must be preserved.");
+        }
+    }
+
+    private static void BuildsLayoutSizedPreview()
+    {
+        ArrayList source = new ArrayList();
+        for (int index = 1; index <= 5; index++) source.Add(CreateInstance("DesktopOrganizer.Core.CollectedItemRecord"));
+
+        IList horizontal = (IList)InvokeType("DesktopOrganizer.Core.CollectionPreview", "Create", source, 1, 2);
+        IList vertical = (IList)InvokeType("DesktopOrganizer.Core.CollectionPreview", "Create", source, 2, 1);
+        AssertEqual(2, horizontal.Count, "A 1x2 preview must contain two cells.");
+        AssertEqual(2, vertical.Count, "A 2x1 preview must contain two cells.");
+    }
+
     private static object Invoke(string method, params string[] arguments)
     {
         return InvokeType("DesktopOrganizer.Core.DesktopItemPolicy", method, arguments);
@@ -243,7 +270,7 @@ internal static class CoreBehaviorTests
         string assemblyPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DesktopOrganizer.Core.dll");
         Assembly assembly = Assembly.LoadFrom(assemblyPath);
         Type type = assembly.GetType(typeName, true);
-        MethodInfo target = type.GetMethod(method, BindingFlags.Public | BindingFlags.Static);
+        MethodInfo target = FindMethod(type, method, BindingFlags.Public | BindingFlags.Static, arguments.Length);
         return target.Invoke(null, arguments);
     }
 
@@ -256,7 +283,16 @@ internal static class CoreBehaviorTests
 
     private static object InvokeInstance(object target, string method, params object[] arguments)
     {
-        return target.GetType().GetMethod(method, BindingFlags.Public | BindingFlags.Instance).Invoke(target, arguments);
+        return FindMethod(target.GetType(), method, BindingFlags.Public | BindingFlags.Instance, arguments.Length).Invoke(target, arguments);
+    }
+
+    private static MethodInfo FindMethod(Type type, string name, BindingFlags flags, int parameterCount)
+    {
+        foreach (MethodInfo method in type.GetMethods(flags))
+        {
+            if (method.Name == name && method.GetParameters().Length == parameterCount) return method;
+        }
+        throw new MissingMethodException(type.FullName, name);
     }
 
     private static bool IsHidden(string path)

@@ -38,6 +38,12 @@ namespace DesktopOrganizer
 
         internal CollectionRecord CreateCollection(string name, double x, double y)
         {
+            return CreateCollection(name, x, y, CollectionLayout.DefaultRows, CollectionLayout.DefaultColumns);
+        }
+
+        internal CollectionRecord CreateCollection(string name, double x, double y, int layoutRows, int layoutColumns)
+        {
+            CollectionLayout.Normalize(ref layoutRows, ref layoutColumns);
             CollectionRecord collection = new CollectionRecord
             {
                 Id = Guid.NewGuid().ToString("N"),
@@ -45,7 +51,9 @@ namespace DesktopOrganizer
                 DesktopX = x,
                 DesktopY = y,
                 IconStyle = 0,
-                TileSize = BubbleMatrixSizing.DefaultSize
+                TileSize = BubbleMatrixSizing.DefaultSize,
+                LayoutRows = layoutRows,
+                LayoutColumns = layoutColumns
             };
             SaveCollection(collection);
             return collection;
@@ -54,7 +62,12 @@ namespace DesktopOrganizer
         internal void SaveCollection(CollectionRecord collection)
         {
             collection.TileSize = BubbleMatrixSizing.Clamp(collection.TileSize);
-            _store.SaveCollection(collection.Id, collection.Name, collection.DesktopX, collection.DesktopY, collection.IconStyle, collection.TileSize);
+            int layoutRows = collection.LayoutRows;
+            int layoutColumns = collection.LayoutColumns;
+            CollectionLayout.Normalize(ref layoutRows, ref layoutColumns);
+            collection.LayoutRows = layoutRows;
+            collection.LayoutColumns = layoutColumns;
+            _store.SaveCollection(collection.Id, collection.Name, collection.DesktopX, collection.DesktopY, collection.IconStyle, collection.TileSize, layoutRows, layoutColumns);
         }
 
         internal string DeleteCollection(CollectionRecord collection)

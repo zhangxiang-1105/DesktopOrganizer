@@ -24,14 +24,21 @@ namespace DesktopOrganizer.Core
                 database.Execute("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY NOT NULL, collection_id TEXT NOT NULL, absolute_path TEXT NOT NULL, source_scope TEXT NOT NULL, item_type TEXT NOT NULL, was_hidden INTEGER NOT NULL, was_system INTEGER NOT NULL DEFAULT 0, display_name TEXT NOT NULL, icon_cache_key TEXT, sort_order INTEGER NOT NULL);");
                 EnsureWasSystemColumn(database);
                 EnsureTileSizeColumn(database);
+                EnsureLayoutColumns(database);
             }
         }
 
         public void SaveCollection(string id, string name, double desktopX, double desktopY, int iconStyle, double tileSize)
         {
+            SaveCollection(id, name, desktopX, desktopY, iconStyle, tileSize, CollectionLayout.DefaultRows, CollectionLayout.DefaultColumns);
+        }
+
+        public void SaveCollection(string id, string name, double desktopX, double desktopY, int iconStyle, double tileSize, int layoutRows, int layoutColumns)
+        {
+            CollectionLayout.Normalize(ref layoutRows, ref layoutColumns);
             using (SqliteDatabase database = new SqliteDatabase(_databasePath))
             {
-                database.ExecuteNonQuery("INSERT OR REPLACE INTO collections (id, name, desktop_x, desktop_y, icon_style, tile_size) VALUES (?, ?, ?, ?, ?, ?);", delegate(IntPtr statement)
+                database.ExecuteNonQuery("INSERT OR REPLACE INTO collections (id, name, desktop_x, desktop_y, icon_style, tile_size, layout_rows, layout_columns) VALUES (?, ?, ?, ?, ?, ?, ?, ?);", delegate(IntPtr statement)
                 {
                     BindText(statement, 1, id);
                     BindText(statement, 2, name);
@@ -39,6 +46,8 @@ namespace DesktopOrganizer.Core
                     BindDouble(statement, 4, desktopY);
                     BindInt(statement, 5, iconStyle);
                     BindDouble(statement, 6, BubbleMatrixSizing.Clamp(tileSize));
+                    BindInt(statement, 7, layoutRows);
+                    BindInt(statement, 8, layoutColumns);
                 });
             }
         }
@@ -48,7 +57,7 @@ namespace DesktopOrganizer.Core
             List<CollectionRecord> result = new List<CollectionRecord>();
             using (SqliteDatabase database = new SqliteDatabase(_databasePath))
             {
-                database.Query("SELECT id, name, desktop_x, desktop_y, icon_style, tile_size FROM collections ORDER BY name COLLATE NOCASE;", delegate(IntPtr statement)
+                database.Query("SELECT id, name, desktop_x, desktop_y, icon_style, tile_size, layout_rows, layout_columns FROM collections ORDER BY name COLLATE NOCASE;", delegate(IntPtr statement)
                 {
                     result.Add(new CollectionRecord
                     {
@@ -57,7 +66,9 @@ namespace DesktopOrganizer.Core
                         DesktopX = SqliteNative.sqlite3_column_double(statement, 2),
                         DesktopY = SqliteNative.sqlite3_column_double(statement, 3),
                         IconStyle = SqliteNative.sqlite3_column_int(statement, 4),
-                        TileSize = BubbleMatrixSizing.Clamp(SqliteNative.sqlite3_column_double(statement, 5))
+                        TileSize = BubbleMatrixSizing.Clamp(SqliteNative.sqlite3_column_double(statement, 5)),
+                        LayoutRows = SqliteNative.sqlite3_column_int(statement, 6),
+                        LayoutColumns = SqliteNative.sqlite3_column_int(statement, 7)
                     });
                 });
             }
@@ -163,6 +174,20 @@ namespace DesktopOrganizer.Core
                 if (ReadText(statement, 1) == "tile_size") exists = true;
             });
             if (!exists) database.Execute("ALTER TABLE collections ADD COLUMN tile_size REAL NOT NULL DEFAULT 184;");
+        }
+
+        private static void EnsureLayoutColumns(SqliteDatabase database)
+        {
+            bool rowsExist = false;
+            bool columnsExist = false;
+            database.Query("PRAGMA table_info(collections);", delegate(IntPtr statement)
+            {
+                string name = ReadText(statement, 1);
+                if (name == "layout_rows") rowsExist = true;
+                if (name == "layout_columns") columnsExist = true;
+            });
+            if (!rowsExist) database.Execute("ALTER TABLE collections ADD COLUMN layout_rows INTEGER NOT NULL DEFAULT 2;");
+            if (!columnsExist) database.Execute("ALTER TABLE collections ADD COLUMN layout_columns INTEGER NOT NULL DEFAULT 2;");
         }
 
         private static void BindInt(IntPtr statement, int index, int value)
