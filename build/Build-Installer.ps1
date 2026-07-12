@@ -13,7 +13,7 @@ if ($PSScriptRoot -match '[^\x00-\x7F]')
     exit $LASTEXITCODE
 }
 
-$version = '1.0.0'
+$version = '1.1.0'
 $installerName = 'DesktopOrganizer-v' + $version + '-Setup.exe'
 $outputDirectory = Join-Path $root 'dist'
 $installerPath = Join-Path $outputDirectory $installerName

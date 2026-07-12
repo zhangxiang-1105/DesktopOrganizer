@@ -11,7 +11,7 @@ Unicode true
 !endif
 
 !define PRODUCT_NAME "Desktop Organizer"
-!define PRODUCT_VERSION "1.0.0"
+!define PRODUCT_VERSION "1.1.0"
 !define PRODUCT_REG_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Desktop Organizer"
 
 Name "${PRODUCT_NAME} ${PRODUCT_VERSION}"
