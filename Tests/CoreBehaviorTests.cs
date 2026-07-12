@@ -26,6 +26,7 @@ internal static class CoreBehaviorTests
         Run("persists a collection's bubble matrix size", PersistsCollectionTileSize);
         Run("persists a collection's selected layout", PersistsCollectionLayout);
         Run("builds previews for the selected layout capacity", BuildsLayoutSizedPreview);
+        Run("persists a collection cover image path", PersistsCollectionCoverImagePath);
 
         if (_failures != 0)
         {
@@ -258,6 +259,19 @@ internal static class CoreBehaviorTests
         IList vertical = (IList)InvokeType("DesktopOrganizer.Core.CollectionPreview", "Create", source, 2, 1);
         AssertEqual(2, horizontal.Count, "A 1x2 preview must contain two cells.");
         AssertEqual(2, vertical.Count, "A 2x1 preview must contain two cells.");
+    }
+
+    private static void PersistsCollectionCoverImagePath()
+    {
+        using (TestWorkspace workspace = new TestWorkspace())
+        {
+            object store = CreateInstance("DesktopOrganizer.Core.OrganizerStore", Path.Combine(workspace.Root, "organizer.db"));
+            InvokeInstance(store, "Initialize");
+            InvokeInstance(store, "SaveCollection", "study", "Study", 120.0, 260.0, 2, 184.0, 2, 2, "C:\\covers\\study.png");
+            IEnumerator collections = ((IEnumerable)InvokeInstance(store, "LoadCollections")).GetEnumerator();
+            AssertTrue(collections.MoveNext(), "The saved collection must be returned.");
+            AssertEqual("C:\\covers\\study.png", (string)GetProperty(collections.Current, "CoverImagePath"), "The cover image path must be preserved.");
+        }
     }
 
     private static object Invoke(string method, params string[] arguments)

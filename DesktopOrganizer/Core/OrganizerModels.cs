@@ -10,6 +10,7 @@ namespace DesktopOrganizer.Core
         public double TileSize { get; set; }
         public int LayoutRows { get; set; }
         public int LayoutColumns { get; set; }
+        public string CoverImagePath { get; set; }
     }
 
     public sealed class CollectedItemRecord

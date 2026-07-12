@@ -25,6 +25,7 @@ namespace DesktopOrganizer.Core
                 EnsureWasSystemColumn(database);
                 EnsureTileSizeColumn(database);
                 EnsureLayoutColumns(database);
+                EnsureCoverImagePathColumn(database);
             }
         }
 
@@ -35,10 +36,15 @@ namespace DesktopOrganizer.Core
 
         public void SaveCollection(string id, string name, double desktopX, double desktopY, int iconStyle, double tileSize, int layoutRows, int layoutColumns)
         {
+            SaveCollection(id, name, desktopX, desktopY, iconStyle, tileSize, layoutRows, layoutColumns, String.Empty);
+        }
+
+        public void SaveCollection(string id, string name, double desktopX, double desktopY, int iconStyle, double tileSize, int layoutRows, int layoutColumns, string coverImagePath)
+        {
             CollectionLayout.Normalize(ref layoutRows, ref layoutColumns);
             using (SqliteDatabase database = new SqliteDatabase(_databasePath))
             {
-                database.ExecuteNonQuery("INSERT OR REPLACE INTO collections (id, name, desktop_x, desktop_y, icon_style, tile_size, layout_rows, layout_columns) VALUES (?, ?, ?, ?, ?, ?, ?, ?);", delegate(IntPtr statement)
+                database.ExecuteNonQuery("INSERT OR REPLACE INTO collections (id, name, desktop_x, desktop_y, icon_style, tile_size, layout_rows, layout_columns, cover_image_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);", delegate(IntPtr statement)
                 {
                     BindText(statement, 1, id);
                     BindText(statement, 2, name);
@@ -48,6 +54,7 @@ namespace DesktopOrganizer.Core
                     BindDouble(statement, 6, BubbleMatrixSizing.Clamp(tileSize));
                     BindInt(statement, 7, layoutRows);
                     BindInt(statement, 8, layoutColumns);
+                    BindText(statement, 9, coverImagePath);
                 });
             }
         }
@@ -57,7 +64,7 @@ namespace DesktopOrganizer.Core
             List<CollectionRecord> result = new List<CollectionRecord>();
             using (SqliteDatabase database = new SqliteDatabase(_databasePath))
             {
-                database.Query("SELECT id, name, desktop_x, desktop_y, icon_style, tile_size, layout_rows, layout_columns FROM collections ORDER BY name COLLATE NOCASE;", delegate(IntPtr statement)
+                database.Query("SELECT id, name, desktop_x, desktop_y, icon_style, tile_size, layout_rows, layout_columns, cover_image_path FROM collections ORDER BY name COLLATE NOCASE;", delegate(IntPtr statement)
                 {
                     result.Add(new CollectionRecord
                     {
@@ -68,7 +75,8 @@ namespace DesktopOrganizer.Core
                         IconStyle = SqliteNative.sqlite3_column_int(statement, 4),
                         TileSize = BubbleMatrixSizing.Clamp(SqliteNative.sqlite3_column_double(statement, 5)),
                         LayoutRows = SqliteNative.sqlite3_column_int(statement, 6),
-                        LayoutColumns = SqliteNative.sqlite3_column_int(statement, 7)
+                        LayoutColumns = SqliteNative.sqlite3_column_int(statement, 7),
+                        CoverImagePath = ReadText(statement, 8)
                     });
                 });
             }
@@ -188,6 +196,16 @@ namespace DesktopOrganizer.Core
             });
             if (!rowsExist) database.Execute("ALTER TABLE collections ADD COLUMN layout_rows INTEGER NOT NULL DEFAULT 2;");
             if (!columnsExist) database.Execute("ALTER TABLE collections ADD COLUMN layout_columns INTEGER NOT NULL DEFAULT 2;");
+        }
+
+        private static void EnsureCoverImagePathColumn(SqliteDatabase database)
+        {
+            bool exists = false;
+            database.Query("PRAGMA table_info(collections);", delegate(IntPtr statement)
+            {
+                if (ReadText(statement, 1) == "cover_image_path") exists = true;
+            });
+            if (!exists) database.Execute("ALTER TABLE collections ADD COLUMN cover_image_path TEXT NOT NULL DEFAULT ''; ");
         }
 
         private static void BindInt(IntPtr statement, int index, int value)

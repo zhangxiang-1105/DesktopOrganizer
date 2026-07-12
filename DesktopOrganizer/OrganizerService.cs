@@ -67,7 +67,7 @@ namespace DesktopOrganizer
             CollectionLayout.Normalize(ref layoutRows, ref layoutColumns);
             collection.LayoutRows = layoutRows;
             collection.LayoutColumns = layoutColumns;
-            _store.SaveCollection(collection.Id, collection.Name, collection.DesktopX, collection.DesktopY, collection.IconStyle, collection.TileSize, layoutRows, layoutColumns);
+            _store.SaveCollection(collection.Id, collection.Name, collection.DesktopX, collection.DesktopY, collection.IconStyle, collection.TileSize, layoutRows, layoutColumns, collection.CoverImagePath);
         }
 
         internal string DeleteCollection(CollectionRecord collection)
@@ -78,7 +78,20 @@ namespace DesktopOrganizer
                 if (problem != null) return problem;
             }
             _store.DeleteCollection(collection.Id);
+            if (!String.IsNullOrEmpty(collection.CoverImagePath)) File.Delete(collection.CoverImagePath);
             return null;
+        }
+
+        internal void SetCoverImage(CollectionRecord collection, string sourcePath)
+        {
+            string extension = Path.GetExtension(sourcePath);
+            string coverDirectory = AppPaths.CoverDirectory;
+            Directory.CreateDirectory(coverDirectory);
+            string targetPath = Path.Combine(coverDirectory, collection.Id + extension);
+            if (!String.IsNullOrEmpty(collection.CoverImagePath) && !String.Equals(collection.CoverImagePath, targetPath, StringComparison.OrdinalIgnoreCase) && File.Exists(collection.CoverImagePath)) File.Delete(collection.CoverImagePath);
+            File.Copy(sourcePath, targetPath, true);
+            collection.CoverImagePath = targetPath;
+            SaveCollection(collection);
         }
 
         internal string Collect(CollectionRecord collection, string path)

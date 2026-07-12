@@ -8,6 +8,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using DesktopOrganizer.Core;
 using Forms = System.Windows.Forms;
@@ -106,6 +107,15 @@ namespace DesktopOrganizer
             };
             UniformGrid matrix = new UniformGrid { Rows = collection.LayoutRows, Columns = collection.LayoutColumns };
             matrixFrame.Child = matrix;
+            if (File.Exists(collection.CoverImagePath))
+            {
+                ImageBrush coverBrush = CreateCoverBrush(collection.CoverImagePath);
+                if (coverBrush != null)
+                {
+                    matrixFrame.Background = coverBrush;
+                    matrix.Visibility = Visibility.Collapsed;
+                }
+            }
             previewBox.Children.Add(matrixFrame);
             Border countBadge = new Border
             {
@@ -266,11 +276,52 @@ namespace DesktopOrganizer
                 }
                 RefreshCollections();
             };
+            MenuItem editCover = new MenuItem { Header = "\u7f16\u8f91\u5c01\u9762" };
+            editCover.Click += delegate
+            {
+                OpenFileDialog dialog = new OpenFileDialog
+                {
+                    Title = "\u9009\u62e9\u5c01\u9762\u56fe\u7247",
+                    InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+                    Filter = "Image files|*.jpg;*.jpeg;*.png;*.bmp;*.gif|All files|*.*",
+                    CheckFileExists = true,
+                    Multiselect = false
+                };
+                if (dialog.ShowDialog() != true) return;
+                try
+                {
+                    _service.SetCoverImage(collection, dialog.FileName);
+                    RefreshCollections();
+                }
+                catch (Exception exception)
+                {
+                    MessageBox.Show(exception.Message, "\u7f16\u8f91\u5c01\u9762", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            };
             menu.Items.Add(open);
             menu.Items.Add(rename);
+            menu.Items.Add(editCover);
             menu.Items.Add(delete);
             tile.ContextMenu = menu;
             return tile;
+        }
+
+        private static ImageBrush CreateCoverBrush(string path)
+        {
+            try
+            {
+                BitmapImage image = new BitmapImage();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.UriSource = new Uri(path, UriKind.Absolute);
+                image.EndInit();
+                image.Freeze();
+                return new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static Border CreateBubbleCell(CollectedItemRecord item, double scale)
