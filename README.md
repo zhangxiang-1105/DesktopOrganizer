@@ -1,8 +1,16 @@
-# 桌面收纳夹 v1.1.0
+# 桌面收纳夹 v1.2.0
 
 面向 Windows 10/11 的桌面整理工具。它可以把当前用户桌面或公共桌面中的文件夹和 `.lnk` 应用快捷方式收进桌面悬浮收纳夹；项目的原始路径不会移动，应用通过隐藏和恢复文件属性来控制桌面显示。
 
 > 当前仅支持文件夹和 `.lnk` 快捷方式，不收纳普通文件。
+
+## v1.2 更新
+
+- 展开窗口中的项目支持自由拖动排列，并自动保存位置。
+- 将项目拖出展开窗口后松开，可直接移出收纳夹并恢复桌面显示。
+- 新增四张内置封面，可从收纳夹右键菜单直接选择。
+- 修复空白桌面区域无法接收拖放的问题。
+- 改进公共桌面操作的管理员权限启动失败提示。
 
 ## 功能总览
 
@@ -60,7 +68,7 @@
 
 ## 安装
 
-1. 运行 [`dist\DesktopOrganizer-v1.1.0-Setup.exe`](dist/DesktopOrganizer-v1.1.0-Setup.exe)。
+1. 运行 [`dist\DesktopOrganizer-v1.2.0-Setup.exe`](dist/DesktopOrganizer-v1.2.0-Setup.exe)。
 2. 在安装向导中确认或修改安装路径。
 3. 安装完成后，从开始菜单的 `Desktop Organizer` 启动应用，也可以在完成页直接启动。
 
@@ -139,5 +147,5 @@ DesktopOrganizer\bin\Release\DesktopOrganizer.exe
 生成的安装包位于：
 
 ```text
-dist\DesktopOrganizer-v1.1.0-Setup.exe
+dist\DesktopOrganizer-v1.2.0-Setup.exe
 ```

@@ -27,4 +27,4 @@ $uninstallShortcut.WorkingDirectory = $installDirectory
 $uninstallShortcut.IconLocation = (Join-Path $installDirectory 'DesktopOrganizer.exe') + ',0'
 $uninstallShortcut.Save()
 
-$shell.Popup('Desktop Organizer v1.1.0 has been installed. Open it from the Start menu.', 5, 'Desktop Organizer', 64) | Out-Null
+$shell.Popup('Desktop Organizer v1.2.0 has been installed. Open it from the Start menu.', 5, 'Desktop Organizer', 64) | Out-Null
