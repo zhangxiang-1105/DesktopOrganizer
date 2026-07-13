@@ -12,8 +12,14 @@ namespace DesktopOrganizer
     {
         private readonly OrganizerService _service;
         private readonly CollectionRecord _collection;
-        private readonly WrapPanel _items;
+        private readonly Canvas _items;
         private readonly Action _onCollectionChanged;
+        private CollectedItemRecord _draggedItem;
+        private Border _draggedCard;
+        private Point _dragOrigin;
+        private double _cardOriginX;
+        private double _cardOriginY;
+        private bool _isDragging;
 
         internal ItemsWindow(OrganizerService service, CollectionRecord collection, Action onCollectionChanged)
         {
@@ -35,7 +41,7 @@ namespace DesktopOrganizer
             AllowDrop = true;
             DragOver += OnDragOver;
             Drop += OnDrop;
-            Deactivated += delegate { Close(); };
+            Deactivated += delegate { if (!_isDragging) Close(); };
 
             Border panel = new Border
             {
@@ -49,7 +55,7 @@ namespace DesktopOrganizer
             panel.Child = root;
             Content = panel;
             ScrollViewer scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            _items = new WrapPanel { ItemWidth = 96, ItemHeight = 92 };
+            _items = new Canvas { MinWidth = 288, MinHeight = 184, AllowDrop = true };
             scroll.Content = _items;
             root.Children.Add(scroll);
             Refresh();
@@ -78,9 +84,19 @@ namespace DesktopOrganizer
         {
             _items.Children.Clear();
             List<CollectedItemRecord> items = _service.LoadItems(_collection.Id);
-            foreach (CollectedItemRecord item in items)
+            for (int index = 0; index < items.Count; index++)
             {
-                _items.Children.Add(CreateItem(item));
+                CollectedItemRecord item = items[index];
+                Border card = (Border)CreateItem(item);
+                if (item.CanvasX < 0 || item.CanvasY < 0)
+                {
+                    item.CanvasX = (index % 3) * 96;
+                    item.CanvasY = (index / 3) * 92;
+                    _service.UpdateItemPosition(item, item.CanvasX, item.CanvasY);
+                }
+                Canvas.SetLeft(card, item.CanvasX);
+                Canvas.SetTop(card, item.CanvasY);
+                _items.Children.Add(card);
             }
         }
 
@@ -98,6 +114,45 @@ namespace DesktopOrganizer
                 if (e.ClickCount != 2) return;
                 try { _service.Open(item); }
                 catch (Exception exception) { MessageBox.Show(exception.Message, "无法打开", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            };
+            card.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e)
+            {
+                if (e.ClickCount == 2) return;
+                _draggedItem = item;
+                _draggedCard = card;
+                _dragOrigin = e.GetPosition(_items);
+                _cardOriginX = Canvas.GetLeft(card);
+                _cardOriginY = Canvas.GetTop(card);
+                card.CaptureMouse();
+            };
+            card.MouseMove += delegate(object sender, MouseEventArgs e)
+            {
+                if (_draggedCard != card || e.LeftButton != MouseButtonState.Pressed) return;
+                Point point = e.GetPosition(_items);
+                if (point.X < 0 || point.Y < 0 || point.X > _items.ActualWidth || point.Y > _items.ActualHeight)
+                {
+                    _isDragging = true;
+                    card.ReleaseMouseCapture();
+                    DragDrop.DoDragDrop(card, new DataObject(typeof(CollectedItemRecord), item), DragDropEffects.Move);
+                    _isDragging = false;
+                    _draggedItem = null;
+                    _draggedCard = null;
+                    return;
+                }
+                double x = Math.Max(0, _cardOriginX + point.X - _dragOrigin.X);
+                double y = Math.Max(0, _cardOriginY + point.Y - _dragOrigin.Y);
+                Canvas.SetLeft(card, x);
+                Canvas.SetTop(card, y);
+                item.CanvasX = x;
+                item.CanvasY = y;
+            };
+            card.MouseLeftButtonUp += delegate
+            {
+                if (_draggedCard != card) return;
+                card.ReleaseMouseCapture();
+                _service.UpdateItemPosition(item, item.CanvasX, item.CanvasY);
+                _draggedItem = null;
+                _draggedCard = null;
             };
             ContextMenu menu = new ContextMenu();
             MenuItem remove = new MenuItem { Header = "移出收纳夹并还原" };

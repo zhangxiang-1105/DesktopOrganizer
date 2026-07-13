@@ -28,6 +28,7 @@ internal static class CoreBehaviorTests
         Run("builds previews for the selected layout capacity", BuildsLayoutSizedPreview);
         Run("persists a collection cover image path", PersistsCollectionCoverImagePath);
         Run("reports a failed elevation launch", ReportsFailedElevationLaunch);
+        Run("persists a collected item's canvas position", PersistsItemCanvasPosition);
 
         if (_failures != 0)
         {
@@ -279,6 +280,30 @@ internal static class CoreBehaviorTests
     {
         bool launched = (bool)InvokeType("DesktopOrganizer.Core.ElevationRequest", "TryStart", new Func<bool>(delegate { return false; }));
         AssertEqual(false, launched, "A rejected elevation launch must not be reported as successful.");
+    }
+
+    private static void PersistsItemCanvasPosition()
+    {
+        using (TestWorkspace workspace = new TestWorkspace())
+        {
+            object store = CreateInstance("DesktopOrganizer.Core.OrganizerStore", Path.Combine(workspace.Root, "organizer.db"));
+            InvokeInstance(store, "Initialize");
+            object item = CreateInstance("DesktopOrganizer.Core.CollectedItemRecord");
+            SetProperty(item, "Id", "positioned-item");
+            SetProperty(item, "CollectionId", "study");
+            SetProperty(item, "AbsolutePath", Path.Combine(workspace.UserDesktop, "Positioned"));
+            SetProperty(item, "SourceScope", "UserDesktop");
+            SetProperty(item, "ItemType", "Folder");
+            SetProperty(item, "DisplayName", "Positioned");
+            SetProperty(item, "IconCacheKey", String.Empty);
+            SetProperty(item, "CanvasX", 160.0);
+            SetProperty(item, "CanvasY", 92.0);
+            InvokeInstance(store, "SaveItem", item);
+            IEnumerator items = ((IEnumerable)InvokeInstance(store, "LoadItems", "study")).GetEnumerator();
+            AssertTrue(items.MoveNext(), "The saved item must be returned.");
+            AssertEqual(160.0, (double)GetProperty(items.Current, "CanvasX"), "The X position must be preserved.");
+            AssertEqual(92.0, (double)GetProperty(items.Current, "CanvasY"), "The Y position must be preserved.");
+        }
     }
 
     private static object Invoke(string method, params string[] arguments)

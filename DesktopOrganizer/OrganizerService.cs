@@ -129,7 +129,9 @@ namespace DesktopOrganizer
                 WasSystem = decision.WasSystem,
                 DisplayName = Path.GetFileName(path),
                 IconCacheKey = String.Empty,
-                SortOrder = _store.LoadItems(collection.Id).Count
+                SortOrder = _store.LoadItems(collection.Id).Count,
+                CanvasX = -1,
+                CanvasY = -1
             };
             _store.SaveItem(item);
             return null;
@@ -141,6 +143,13 @@ namespace DesktopOrganizer
             if (problem != null) return problem;
             _store.DeleteItem(item.Id);
             return null;
+        }
+
+        internal void UpdateItemPosition(CollectedItemRecord item, double canvasX, double canvasY)
+        {
+            item.CanvasX = canvasX;
+            item.CanvasY = canvasY;
+            _store.SaveItem(item);
         }
 
         internal string RestoreAll()

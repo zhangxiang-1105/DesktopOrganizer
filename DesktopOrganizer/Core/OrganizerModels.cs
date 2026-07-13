@@ -25,5 +25,7 @@ namespace DesktopOrganizer.Core
         public string DisplayName { get; set; }
         public string IconCacheKey { get; set; }
         public int SortOrder { get; set; }
+        public double CanvasX { get; set; }
+        public double CanvasY { get; set; }
     }
 }

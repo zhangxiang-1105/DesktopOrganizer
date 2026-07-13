@@ -26,6 +26,7 @@ namespace DesktopOrganizer.Core
                 EnsureTileSizeColumn(database);
                 EnsureLayoutColumns(database);
                 EnsureCoverImagePathColumn(database);
+                EnsureCanvasPositionColumns(database);
             }
         }
 
@@ -96,7 +97,7 @@ namespace DesktopOrganizer.Core
         {
             using (SqliteDatabase database = new SqliteDatabase(_databasePath))
             {
-                database.ExecuteNonQuery("INSERT OR REPLACE INTO items (id, collection_id, absolute_path, source_scope, item_type, was_hidden, was_system, display_name, icon_cache_key, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", delegate(IntPtr statement)
+                database.ExecuteNonQuery("INSERT OR REPLACE INTO items (id, collection_id, absolute_path, source_scope, item_type, was_hidden, was_system, display_name, icon_cache_key, sort_order, canvas_x, canvas_y) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", delegate(IntPtr statement)
                 {
                     BindText(statement, 1, item.Id);
                     BindText(statement, 2, item.CollectionId);
@@ -108,6 +109,8 @@ namespace DesktopOrganizer.Core
                     BindText(statement, 8, item.DisplayName);
                     BindText(statement, 9, item.IconCacheKey);
                     BindInt(statement, 10, item.SortOrder);
+                    BindDouble(statement, 11, item.CanvasX);
+                    BindDouble(statement, 12, item.CanvasY);
                 });
             }
         }
@@ -117,7 +120,7 @@ namespace DesktopOrganizer.Core
             List<CollectedItemRecord> result = new List<CollectedItemRecord>();
             using (SqliteDatabase database = new SqliteDatabase(_databasePath))
             {
-                database.Query("SELECT id, collection_id, absolute_path, source_scope, item_type, was_hidden, was_system, display_name, icon_cache_key, sort_order FROM items WHERE collection_id = ? ORDER BY sort_order;", delegate(IntPtr statement)
+                database.Query("SELECT id, collection_id, absolute_path, source_scope, item_type, was_hidden, was_system, display_name, icon_cache_key, sort_order, canvas_x, canvas_y FROM items WHERE collection_id = ? ORDER BY sort_order;", delegate(IntPtr statement)
                 {
                     BindText(statement, 1, collectionId);
                 }, delegate(IntPtr statement)
@@ -126,7 +129,8 @@ namespace DesktopOrganizer.Core
                     {
                         Id = ReadText(statement, 0), CollectionId = ReadText(statement, 1), AbsolutePath = ReadText(statement, 2),
                         SourceScope = ReadText(statement, 3), ItemType = ReadText(statement, 4), WasHidden = SqliteNative.sqlite3_column_int(statement, 5) != 0, WasSystem = SqliteNative.sqlite3_column_int(statement, 6) != 0,
-                        DisplayName = ReadText(statement, 7), IconCacheKey = ReadText(statement, 8), SortOrder = SqliteNative.sqlite3_column_int(statement, 9)
+                        DisplayName = ReadText(statement, 7), IconCacheKey = ReadText(statement, 8), SortOrder = SqliteNative.sqlite3_column_int(statement, 9),
+                        CanvasX = SqliteNative.sqlite3_column_double(statement, 10), CanvasY = SqliteNative.sqlite3_column_double(statement, 11)
                     });
                 });
             }
@@ -206,6 +210,20 @@ namespace DesktopOrganizer.Core
                 if (ReadText(statement, 1) == "cover_image_path") exists = true;
             });
             if (!exists) database.Execute("ALTER TABLE collections ADD COLUMN cover_image_path TEXT NOT NULL DEFAULT ''; ");
+        }
+
+        private static void EnsureCanvasPositionColumns(SqliteDatabase database)
+        {
+            bool xExists = false;
+            bool yExists = false;
+            database.Query("PRAGMA table_info(items);", delegate(IntPtr statement)
+            {
+                string name = ReadText(statement, 1);
+                if (name == "canvas_x") xExists = true;
+                if (name == "canvas_y") yExists = true;
+            });
+            if (!xExists) database.Execute("ALTER TABLE items ADD COLUMN canvas_x REAL NOT NULL DEFAULT -1;");
+            if (!yExists) database.Execute("ALTER TABLE items ADD COLUMN canvas_y REAL NOT NULL DEFAULT -1;");
         }
 
         private static void BindInt(IntPtr statement, int index, int value)

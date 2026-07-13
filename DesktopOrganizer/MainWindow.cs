@@ -39,7 +39,9 @@ namespace DesktopOrganizer
             Background = Brushes.Transparent;
             ShowInTaskbar = false;
             ShowActivated = false;
-            _desktop = new Canvas();
+            _desktop = new Canvas { AllowDrop = true };
+            _desktop.DragOver += OnDesktopDragOver;
+            _desktop.Drop += OnDesktopDrop;
             Content = _desktop;
             _desktop.ContextMenu = CreateDesktopMenu();
             Loaded += delegate { RefreshCollections(); };
@@ -51,6 +53,22 @@ namespace DesktopOrganizer
             _trayIcon.Visible = true;
             _trayIcon.ContextMenuStrip = CreateTrayMenu();
             _trayIcon.DoubleClick += delegate { ToggleVisible(); };
+        }
+
+        private void OnDesktopDragOver(object sender, DragEventArgs e)
+        {
+            e.Effects = e.Data.GetDataPresent(typeof(CollectedItemRecord)) ? DragDropEffects.Move : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private void OnDesktopDrop(object sender, DragEventArgs e)
+        {
+            CollectedItemRecord item = e.Data.GetData(typeof(CollectedItemRecord)) as CollectedItemRecord;
+            if (item == null) return;
+            string problem = _service.RemoveItem(item);
+            if (problem != null) MessageBox.Show(problem, "\u79fb\u51fa\u6536\u7eb3\u5939", MessageBoxButton.OK, MessageBoxImage.Warning);
+            RefreshCollections();
+            e.Handled = true;
         }
 
         private ContextMenu CreateDesktopMenu()
