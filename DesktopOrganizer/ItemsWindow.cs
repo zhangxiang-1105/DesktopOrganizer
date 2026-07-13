@@ -54,7 +54,12 @@ namespace DesktopOrganizer
             DockPanel root = new DockPanel();
             panel.Child = root;
             Content = panel;
-            ScrollViewer scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            ScrollViewer scroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Stretch
+            };
             _items = new Canvas { MinWidth = 288, MinHeight = 184, AllowDrop = true };
             scroll.Content = _items;
             root.Children.Add(scroll);

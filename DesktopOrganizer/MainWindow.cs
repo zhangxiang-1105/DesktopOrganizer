@@ -39,7 +39,7 @@ namespace DesktopOrganizer
             Background = Brushes.Transparent;
             ShowInTaskbar = false;
             ShowActivated = false;
-            _desktop = new Canvas { AllowDrop = true };
+            _desktop = new Canvas { AllowDrop = true, Background = Brushes.Transparent };
             _desktop.DragOver += OnDesktopDragOver;
             _desktop.Drop += OnDesktopDrop;
             Content = _desktop;
