@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using DesktopOrganizer.Core;
 
 namespace DesktopOrganizer
@@ -92,6 +93,26 @@ namespace DesktopOrganizer
             File.Copy(sourcePath, targetPath, true);
             collection.CoverImagePath = targetPath;
             SaveCollection(collection);
+        }
+
+        internal void SetEmbeddedCover(CollectionRecord collection, string resourceName, string extension)
+        {
+            if (String.IsNullOrEmpty(extension)) throw new ArgumentException("Cover extension is required.", "extension");
+            if (!extension.StartsWith(".", StringComparison.Ordinal)) extension = "." + extension;
+            using (Stream source = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName))
+            {
+                if (source == null) throw new InvalidOperationException("\u5185\u7f6e\u5c01\u9762\u8d44\u6e90\u7f3a\u5931\uff1a" + resourceName);
+                string coverDirectory = AppPaths.CoverDirectory;
+                Directory.CreateDirectory(coverDirectory);
+                string targetPath = Path.Combine(coverDirectory, collection.Id + extension);
+                if (!String.IsNullOrEmpty(collection.CoverImagePath) && !String.Equals(collection.CoverImagePath, targetPath, StringComparison.OrdinalIgnoreCase) && File.Exists(collection.CoverImagePath)) File.Delete(collection.CoverImagePath);
+                using (FileStream target = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    source.CopyTo(target);
+                }
+                collection.CoverImagePath = targetPath;
+                SaveCollection(collection);
+            }
         }
 
         internal string Collect(CollectionRecord collection, string path)

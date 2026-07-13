@@ -316,9 +316,25 @@ namespace DesktopOrganizer
                     MessageBox.Show(exception.Message, "\u7f16\u8f91\u5c01\u9762", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             };
+            MenuItem selectCover = new MenuItem { Header = "\u9009\u62e9\u5c01\u9762" };
+            selectCover.Click += delegate
+            {
+                try
+                {
+                    BuiltinCoverOption selected = CoverGalleryWindow.Choose(this);
+                    if (selected == null) return;
+                    _service.SetEmbeddedCover(collection, selected.ResourceName, selected.Extension);
+                    RefreshCollections();
+                }
+                catch (Exception exception)
+                {
+                    MessageBox.Show(exception.Message, "\u9009\u62e9\u5c01\u9762", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            };
             menu.Items.Add(open);
             menu.Items.Add(rename);
             menu.Items.Add(editCover);
+            menu.Items.Add(selectCover);
             menu.Items.Add(delete);
             tile.ContextMenu = menu;
             return tile;

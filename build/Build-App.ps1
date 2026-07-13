@@ -27,6 +27,16 @@ $appOutput = Join-Path $outputDirectory 'DesktopOrganizer.exe'
 $appIcon = Join-Path $root 'DesktopOrganizer\Assets\AnhuiUniversity.ico'
 $references = @( (Join-Path $framework 'System.dll'), (Join-Path $framework 'System.Drawing.dll'), (Join-Path $framework 'System.Windows.Forms.dll'), (Join-Path $framework 'System.Xaml.dll'), (Join-Path $wpf 'WindowsBase.dll'), (Join-Path $wpf 'PresentationCore.dll'), (Join-Path $wpf 'PresentationFramework.dll'), $coreOutput)
 $referenceArguments = $references | ForEach-Object { '/reference:' + $_ }
-& $csc '/nologo' '/target:winexe' ('/out:' + $appOutput) ('/win32icon:' + $appIcon) $referenceArguments $appSources
+$coverResources = @(
+    @{ Path = (Join-Path $root 'DesktopOrganizer\Assets\Covers\cover-1.png'); Name = 'DesktopOrganizer.Covers.Cover1.png' },
+    @{ Path = (Join-Path $root 'DesktopOrganizer\Assets\Covers\cover-2.png'); Name = 'DesktopOrganizer.Covers.Cover2.png' },
+    @{ Path = (Join-Path $root 'DesktopOrganizer\Assets\Covers\cover-3.jpg'); Name = 'DesktopOrganizer.Covers.Cover3.jpg' },
+    @{ Path = (Join-Path $root 'DesktopOrganizer\Assets\Covers\cover-4.jpg'); Name = 'DesktopOrganizer.Covers.Cover4.jpg' }
+)
+$resourceArguments = $coverResources | ForEach-Object {
+    if (-not (Test-Path -LiteralPath $_.Path)) { throw ('Missing cover resource: ' + $_.Path) }
+    '/resource:' + $_.Path + ',' + $_.Name
+}
+& $csc '/nologo' '/target:winexe' ('/out:' + $appOutput) ('/win32icon:' + $appIcon) $referenceArguments $resourceArguments $appSources
 if ($LASTEXITCODE -ne 0) { throw 'Application compilation failed.' }
 Write-Output ('Built ' + $appOutput)

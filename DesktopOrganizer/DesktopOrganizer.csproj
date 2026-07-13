@@ -17,6 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AppPaths.cs" />
+    <Compile Include="CoverGalleryWindow.cs" />
     <Compile Include="InputPrompt.cs" />
     <Compile Include="ItemsWindow.cs" />
     <Compile Include="MainWindow.cs" />
@@ -29,6 +30,20 @@
     <Compile Include="Core\OrganizerModels.cs" />
     <Compile Include="Core\OrganizerStore.cs" />
     <Compile Include="Core\SqliteNative.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Covers\cover-1.png">
+      <LogicalName>DesktopOrganizer.Covers.Cover1.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\Covers\cover-2.png">
+      <LogicalName>DesktopOrganizer.Covers.Cover2.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\Covers\cover-3.jpg">
+      <LogicalName>DesktopOrganizer.Covers.Cover3.jpg</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\Covers\cover-4.jpg">
+      <LogicalName>DesktopOrganizer.Covers.Cover4.jpg</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
