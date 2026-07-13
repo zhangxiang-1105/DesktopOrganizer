@@ -27,6 +27,7 @@ internal static class CoreBehaviorTests
         Run("persists a collection's selected layout", PersistsCollectionLayout);
         Run("builds previews for the selected layout capacity", BuildsLayoutSizedPreview);
         Run("persists a collection cover image path", PersistsCollectionCoverImagePath);
+        Run("reports a failed elevation launch", ReportsFailedElevationLaunch);
 
         if (_failures != 0)
         {
@@ -272,6 +273,12 @@ internal static class CoreBehaviorTests
             AssertTrue(collections.MoveNext(), "The saved collection must be returned.");
             AssertEqual("C:\\covers\\study.png", (string)GetProperty(collections.Current, "CoverImagePath"), "The cover image path must be preserved.");
         }
+    }
+
+    private static void ReportsFailedElevationLaunch()
+    {
+        bool launched = (bool)InvokeType("DesktopOrganizer.Core.ElevationRequest", "TryStart", new Func<bool>(delegate { return false; }));
+        AssertEqual(false, launched, "A rejected elevation launch must not be reported as successful.");
     }
 
     private static object Invoke(string method, params string[] arguments)

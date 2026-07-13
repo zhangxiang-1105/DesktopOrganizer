@@ -113,7 +113,8 @@ namespace DesktopOrganizer
             }
             catch (UnauthorizedAccessException)
             {
-                if (decision.RequiresElevation) TryRequestElevation();
+                if (!decision.RequiresElevation) return "\u65e0\u6cd5\u4fee\u6539\u8be5\u684c\u9762\u9879\u76ee\uff0c\u8bf7\u68c0\u67e5\u6587\u4ef6\u6743\u9650\u3002";
+                if (!TryRequestElevation()) return "\u65e0\u6cd5\u4ee5\u7ba1\u7406\u5458\u8eab\u4efd\u542f\u52a8\u65b0\u7a97\u53e3\u3002\u8bf7\u786e\u8ba4 UAC \u8bf7\u6c42\u672a\u88ab\u53d6\u6d88\uff0c\u7136\u540e\u91cd\u8bd5\u3002";
                 return "公共桌面项目需要管理员权限。应用已请求以管理员身份重新打开，请在新窗口中重试。";
             }
 
@@ -174,23 +175,20 @@ namespace DesktopOrganizer
             }
             catch (UnauthorizedAccessException)
             {
-                if (item.SourceScope == "CommonDesktop") TryRequestElevation();
+                if (item.SourceScope == "CommonDesktop" && !TryRequestElevation()) return "\u65e0\u6cd5\u4ee5\u7ba1\u7406\u5458\u8eab\u4efd\u542f\u52a8\u65b0\u7a97\u53e3\u3002\u8bf7\u786e\u8ba4 UAC \u8bf7\u6c42\u672a\u88ab\u53d6\u6d88\uff0c\u7136\u540e\u91cd\u8bd5\u3002";
                 return item.SourceScope == "CommonDesktop" ? "公共桌面项目需要管理员权限。应用已请求以管理员身份重新打开，请在新窗口中重试。" : "没有权限还原该项目。";
             }
         }
 
-        private static void TryRequestElevation()
+        private static bool TryRequestElevation()
         {
-            try
+            return ElevationRequest.TryStart(delegate
             {
                 ProcessStartInfo startInfo = new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName);
                 startInfo.UseShellExecute = true;
                 startInfo.Verb = "runas";
-                Process.Start(startInfo);
-            }
-            catch
-            {
-            }
+                return Process.Start(startInfo) != null;
+            });
         }
 
         private void ReapplyCollectionVisibility()
