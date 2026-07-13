@@ -20,6 +20,7 @@ namespace DesktopOrganizer
         private double _cardOriginX;
         private double _cardOriginY;
         private bool _isDragging;
+        private bool _draggedOutside;
 
         internal ItemsWindow(OrganizerService service, CollectionRecord collection, Action onCollectionChanged)
         {
@@ -128,22 +129,17 @@ namespace DesktopOrganizer
                 _dragOrigin = e.GetPosition(_items);
                 _cardOriginX = Canvas.GetLeft(card);
                 _cardOriginY = Canvas.GetTop(card);
+                _isDragging = true;
+                _draggedOutside = false;
                 card.CaptureMouse();
             };
             card.MouseMove += delegate(object sender, MouseEventArgs e)
             {
                 if (_draggedCard != card || e.LeftButton != MouseButtonState.Pressed) return;
                 Point point = e.GetPosition(_items);
-                if (point.X < 0 || point.Y < 0 || point.X > _items.ActualWidth || point.Y > _items.ActualHeight)
-                {
-                    _isDragging = true;
-                    card.ReleaseMouseCapture();
-                    DragDrop.DoDragDrop(card, new DataObject(typeof(CollectedItemRecord), item), DragDropEffects.Move);
-                    _isDragging = false;
-                    _draggedItem = null;
-                    _draggedCard = null;
-                    return;
-                }
+                _draggedOutside = point.X < 0 || point.Y < 0 || point.X > _items.ActualWidth || point.Y > _items.ActualHeight;
+                card.Opacity = _draggedOutside ? 0.55 : 1.0;
+                if (_draggedOutside) return;
                 double x = Math.Max(0, _cardOriginX + point.X - _dragOrigin.X);
                 double y = Math.Max(0, _cardOriginY + point.Y - _dragOrigin.Y);
                 Canvas.SetLeft(card, x);
@@ -155,7 +151,20 @@ namespace DesktopOrganizer
             {
                 if (_draggedCard != card) return;
                 card.ReleaseMouseCapture();
-                _service.UpdateItemPosition(item, item.CanvasX, item.CanvasY);
+                card.Opacity = 1.0;
+                if (_draggedOutside)
+                {
+                    string problem = _service.RemoveItem(item);
+                    if (problem != null) MessageBox.Show(problem, "\u79fb\u51fa\u6536\u7eb3\u5939", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Refresh();
+                    _onCollectionChanged();
+                }
+                else
+                {
+                    _service.UpdateItemPosition(item, item.CanvasX, item.CanvasY);
+                }
+                _isDragging = false;
+                _draggedOutside = false;
                 _draggedItem = null;
                 _draggedCard = null;
             };

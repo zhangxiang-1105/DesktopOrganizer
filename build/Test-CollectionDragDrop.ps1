@@ -12,5 +12,13 @@ if (-not $itemsWindow.Contains('HorizontalContentAlignment = HorizontalAlignment
 {
     throw 'Collection item canvas must stretch across the visible window before detecting an external drag.'
 }
+if ($itemsWindow.Contains('DragDrop.DoDragDrop'))
+{
+    throw 'Dragging an item outside must not depend on a second top-level window accepting a WPF drop.'
+}
+if (-not $itemsWindow.Contains('if (_draggedOutside)'))
+{
+    throw 'Releasing outside the collection window must remove the item directly from the drag source.'
+}
 
-Write-Output 'PASS: collection items can target the full desktop drop surface'
+Write-Output 'PASS: releasing outside the collection removes the item without cross-window drop dependency'
